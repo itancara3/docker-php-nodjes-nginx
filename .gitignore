@@ -18,4 +18,3 @@ volumes-data/redis/*
 
 # Local selective project mounts (see docker-compose.override.example.yml)
 docker-compose.override.yml
-__pycache__/

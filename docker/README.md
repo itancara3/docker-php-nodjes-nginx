@@ -257,6 +257,5 @@ intended.
 Configuration checks without starting or recreating services:
 
 ```bash
-python3 -m unittest discover -s tests -v
 docker compose config --quiet
 ```
