@@ -200,7 +200,7 @@ Si una aplicacion funciona fuera del dev container con `127.0.0.1` pero falla de
 ## PHP por version
 Cada version de PHP tiene su propia carpeta:
 
-- `docker/php/8.4.27/`
+- `docker/php/8.5.13/`
 - `docker/php/8.2/`
 - `docker/php/7.4.33/`
 

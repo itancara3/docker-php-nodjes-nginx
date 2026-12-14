@@ -1,5 +1,5 @@
 {
-  "name": "PHP (7.4/8.2/8.4) + Nginx Dev Container",
+  "name": "PHP (7.4/8.2/8.5) + Nginx Dev Container",
   "dockerComposeFile": [
     "../docker-compose.yml",
     "../docker-compose.override.yml"

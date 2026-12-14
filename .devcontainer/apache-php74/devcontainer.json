@@ -1,5 +1,5 @@
 {
-  "name": "PHP (7.4/8.2/8.4) + Apache Dev Container",
+  "name": "PHP (7.4/8.2/8.5) + Apache Dev Container",
   "dockerComposeFile": [
     "../../docker-compose.yml"
   ],

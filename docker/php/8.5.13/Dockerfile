@@ -1,4 +1,4 @@
-ARG PHP_VERSION=8.4.27
+ARG PHP_VERSION=8.5.13
 
 FROM php:${PHP_VERSION}-fpm-bookworm AS build_ext
 
@@ -16,7 +16,7 @@ RUN set -eux; \
   docker-php-ext-configure gd --with-freetype --with-jpeg; \
   docker-php-ext-install -j"$(nproc)" \
   pdo pdo_mysql pdo_pgsql \
-  zip gd intl pcntl opcache mbstring sockets bcmath gmp; \
+  zip gd intl pcntl mbstring sockets bcmath gmp; \
   pecl install redis; \
   docker-php-ext-enable redis; \
   if [ "$INSTALL_XDEBUG" = "true" ]; then \
@@ -78,8 +78,8 @@ RUN set -eux; \
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 COPY docker/php/common/shell/.zshrc /root/.zshrc
-COPY docker/php/8.4.27/php.ini /usr/local/etc/php/php.ini
-COPY docker/php/8.4.27/xdebug.ini /tmp/xdebug.ini
+COPY docker/php/8.5.13/php.ini /usr/local/etc/php/php.ini
+COPY docker/php/8.5.13/xdebug.ini /tmp/xdebug.ini
 
 RUN set -eux; \
   if [ "$INSTALL_XDEBUG" = "true" ]; then \

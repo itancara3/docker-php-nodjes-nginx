@@ -24,10 +24,10 @@ services:
     image: php-projects-app-php-nginx
     build:
       context: .
-      dockerfile: docker/php/${NGINX_PHP_VERSION:-8.4.27}/Dockerfile
+      dockerfile: docker/php/${NGINX_PHP_VERSION:-8.5.13}/Dockerfile
       args:
         <<: *php-build-args
-        PHP_VERSION: ${NGINX_PHP_VERSION:-8.4.27}
+        PHP_VERSION: ${NGINX_PHP_VERSION:-8.5.13}
     volumes: []
     working_dir: /var/www/workspace
     ports:
