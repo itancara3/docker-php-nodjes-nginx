@@ -1,0 +1,25 @@
+# Selective project mounts. Copy to docker-compose.override.yml (ignored by Git)
+# and list only the projects you need. Compose merges this file automatically
+# and appends these volumes to the ones declared in docker-compose.yml.
+#
+# Mount concrete project directories, never ./volumes-projects/<stack> itself.
+# Each PHP service gets its projects twice: at the web root path and under
+# /var/www/workspace (the dev container workspace).
+services:
+  php-nginx:
+    volumes:
+      - ./volumes-projects/nginx/my-project:/var/www/nginx/my-project
+      - ./volumes-projects/nginx/my-project:/var/www/workspace/my-project
+
+  nginx:
+    volumes:
+      - ./volumes-projects/nginx/my-project:/var/www/nginx/my-project
+
+  # php-apache:
+  #   volumes:
+  #     - ./volumes-projects/apache/legacy-crm:/var/www/apache/legacy-crm
+  #     - ./volumes-projects/apache/legacy-crm:/var/www/workspace/legacy-crm
+
+  # apache:
+  #   volumes:
+  #     - ./volumes-projects/apache/legacy-crm:/var/www/apache/legacy-crm

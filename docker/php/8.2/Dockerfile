@@ -46,7 +46,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1 \
 RUN set -eux; \
   apt-get update; \
   apt-get install -y --no-install-recommends \
-  git curl ca-certificates unzip zip p7zip-full wget \
+  git curl ca-certificates unzip zip p7zip-full wget bubblewrap \
   zsh openssh-client nano vim-tiny \
   libzip4 zlib1g libpq5 libgmp10 \
   libfreetype6 libjpeg62-turbo libpng16-16 libicu72 libonig5; \

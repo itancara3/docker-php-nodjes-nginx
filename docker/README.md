@@ -30,17 +30,54 @@ Coloca tus proyectos PHP en el host:
 - `./volumes-projects/nginx` para sitios servidos por Nginx
 - `./volumes-projects/apache` para sitios servidos por Apache
 
-Rutas dentro de contenedores:
+### Seleccionar solo los proyectos necesarios
 
-- Nginx document root: `/var/www/nginx`
-- Apache document root: `/var/www/apache`
-- PHP Nginx (`php-nginx`) workspace: `/var/www/workspace` -> `./volumes-projects/nginx/${WEB_PROJECT_DIR_NGINX}`
-- PHP Apache (`php-apache`) workspace: `/var/www/workspace` -> `./volumes-projects/apache/${WEB_PROJECT_DIR_APACHE}`
+La seleccion se declara en `docker-compose.override.yml` (ignorado por Git), sin
+scripts ni generadores. Crealo a partir del ejemplo y lista tus proyectos:
 
-Ejemplo:
+```bash
+cp docker-compose.override.example.yml docker-compose.override.yml
+```
 
-- `./volumes-projects/nginx/laravel-api`
-- `./volumes-projects/apache/legacy-crm`
+```yaml
+services:
+  php-nginx:
+    volumes:
+      - ./volumes-projects/nginx/batch-nav/sync-bk:/var/www/nginx/batch-nav/sync-bk
+      - ./volumes-projects/nginx/batch-nav/sync-bk:/var/www/workspace/batch-nav/sync-bk
+  nginx:
+    volumes:
+      - ./volumes-projects/nginx/batch-nav/sync-bk:/var/www/nginx/batch-nav/sync-bk
+```
+
+Monta cada proyecto concreto, nunca `./volumes-projects/<stack>` completo. Montar
+una carpeta incluye todo su contenido: usa `batch-nav/sync-bk`, no `batch-nav`, si
+solo queres ese proyecto. Verifica que el directorio exista: con la sintaxis corta,
+Docker crea un directorio vacio si la ruta del host no existe.
+
+```bash
+make config         # verifica la configuracion, sin iniciar contenedores
+make nginx-up       # levanta el stack con los montajes declarados
+```
+
+Compose combina `docker-compose.override.yml` automaticamente y agrega estos
+volumenes a los del Compose base; el dev container de Nginx usa el mismo archivo,
+por lo que debe existir antes de abrirlo. El Compose base no monta proyectos por
+seguridad.
+
+Los proyectos conservan sus rutas `/var/www/nginx/<directorio>` o
+`/var/www/apache/<directorio>`. Cada PHP solo recibe proyectos de su stack;
+el workspace `/var/www/workspace` muestra los proyectos seleccionados como
+subdirectorios. Abri el subdirectorio correspondiente para trabajar en un proyecto.
+Los workers Reverb/queue existentes se activan solamente cuando su proyecto
+esta seleccionado. No uses `--profile unselected`: es una reserva para los workers
+inactivos. Los virtual hosts existentes no se generan ni se modifican; nuevos
+proyectos requieren su configuracion web habitual.
+
+Cambiar la seleccion no modifica los contenedores en ejecucion hasta volver a
+levantarlos. Si quitaste un proyecto con workers que ya estaban corriendo,
+usa `make app-down` antes de levantar la nueva seleccion; esto no detiene la
+infraestructura compartida. Editar el override no reinicia contenedores.
 
 ## Volumenes de datos
 Persistencia en host:
@@ -163,9 +200,9 @@ Si una aplicacion funciona fuera del dev container con `127.0.0.1` pero falla de
 ## PHP por version
 Cada version de PHP tiene su propia carpeta:
 
-- `docker/php/8.4/`
+- `docker/php/8.4.27/`
 - `docker/php/8.2/`
-- `docker/php/7.4/`
+- `docker/php/7.4.33/`
 
 Cada una incluye:
 
@@ -176,3 +213,50 @@ Cada una incluye:
 Configuracion compartida de shell:
 
 - `docker/php/common/shell/.zshrc`
+
+## APIs BatchNav y backend
+
+Nginx keeps the projects separate by hostname (including subdomains):
+
+| Project | HTTP API | External Reverb endpoint | Manual Reverb port in `php-nginx` |
+| --- | --- | --- | --- |
+| `batch-nav/sync-bk` | `http://batchnav-api:${NGINX_PORT:-80}` | `ws://batchnav-api:${LARAVEL_REVERB_NGINX_PORT:-8081}` | `8081` |
+| `BatchNav__Back__v2-NoExcuses` | `http://backend-api:${NGINX_PORT:-80}` | `ws://backend-api:${LARAVEL_REVERB_BACKEND_PORT:-8082}` | `8082` |
+
+The external ports are repository `.env` variables. Nginx proxies both `/app/...`
+and `/apps/...` on each HTTP API, plus the dedicated ports above. Its internal
+port `8080` also routes by hostname. Add each hostname to `/etc/hosts` or local
+DNS; `/etc/hosts` does not support wildcard entries.
+
+Reverb and queue are **not Compose services**. Compose does not start, supervise,
+or restart either process. Start them manually in the existing `php-nginx`
+container, in separate terminals as needed:
+
+```bash
+# BatchNav Reverb
+docker compose exec -w /var/www/nginx/batch-nav/sync-bk php-nginx php artisan reverb:start --host=0.0.0.0 --port=8081
+# Backend Reverb
+docker compose exec -w /var/www/nginx/BatchNav__Back__v2-NoExcuses php-nginx php artisan reverb:start --host=0.0.0.0 --port=8082
+# Queue worker (repeat with the other project directory if needed)
+docker compose exec -w /var/www/nginx/batch-nav/sync-bk php-nginx php artisan queue:work
+```
+
+Each application needs its own dependencies, Reverb credentials and broadcasting
+configuration. For internal publishing, use `REVERB_HOST=127.0.0.1`,
+`REVERB_SCHEME=http`, and `REVERB_PORT=8081` or `8082` respectively. Browser clients
+use the external hostname/port or HTTP API WebSocket route. Queue workers use
+the application's queue configuration and require no Nginx proxy. If both use
+Redis, keep their Redis prefixes distinct. Clear stale Laravel configuration
+caches before manually starting processes when configuration changes.
+
+Removing Compose definitions does not remove already-created containers.
+Existing worker containers are left untouched; removing them is a separate,
+explicit runtime action. Do not run `--remove-orphans` unless that cleanup is
+intended.
+
+Configuration checks without starting or recreating services:
+
+```bash
+python3 -m unittest discover -s tests -v
+docker compose config --quiet
+```

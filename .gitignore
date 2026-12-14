@@ -15,3 +15,7 @@ volumes-data/redis/*
 !volumes-data/redis/.gitkeep
 
 .env
+
+# Local selective project mounts (see docker-compose.override.example.yml)
+docker-compose.override.yml
+__pycache__/

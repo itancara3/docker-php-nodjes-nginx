@@ -21,21 +21,22 @@ services:
     container_name: php-projects-php-nginx
     hostname: php-nginx
     <<: *php-common
+    image: php-projects-app-php-nginx
     build:
       context: .
-      dockerfile: docker/php/${NGINX_PHP_VERSION:-8.4}/Dockerfile
-      args: *php-build-args
-    volumes:
-      - ./volumes-projects/nginx:/var/www/nginx
-      - ./volumes-projects/apache:/var/www/apache
-      - ./volumes-projects/nginx/${WEB_PROJECT_DIR_NGINX:-.}:/var/www/workspace
+      dockerfile: docker/php/${NGINX_PHP_VERSION:-8.4.27}/Dockerfile
+      args:
+        <<: *php-build-args
+        PHP_VERSION: ${NGINX_PHP_VERSION:-8.4.27}
+    volumes: []
+    working_dir: /var/www/workspace
     ports:
       - "${XDEBUG_NGINX_PORT:-9003}:9003"
       - "${PHP_NGINX_PORT_4173:-4173}:4173"
       - "${PHP_NGINX_PORT_4000:-4000}:4000"
       - "${PHP_NGINX_PORT_5175:-5175}:5175"
-      - "${LARAVEL_REVERB_NGINX_PORT:-8081}:8081"
       - "${NEST_JS_NGINX_PORT:-9005}:3000"
+      - "0.0.0.0:8000:8000"
 
   php-apache:
     container_name: php-projects-php-apache
@@ -43,12 +44,12 @@ services:
     <<: *php-common
     build:
       context: .
-      dockerfile: docker/php/${APACHE_PHP_VERSION:-7.4}/Dockerfile
-      args: *php-build-args
-    volumes:
-      - ./volumes-projects/nginx:/var/www/nginx
-      - ./volumes-projects/apache:/var/www/apache
-      - ./volumes-projects/apache/${WEB_PROJECT_DIR_APACHE:-.}:/var/www/workspace
+      dockerfile: docker/php/${APACHE_PHP_VERSION:-7.4.33}/Dockerfile
+      args:
+        <<: *php-build-args
+        PHP_VERSION: ${APACHE_PHP_VERSION:-7.4.33}
+    volumes: []
+    working_dir: /var/www/workspace
     ports:
       - "${XDEBUG_APACHE_PORT:-9004}:9003"
       - "${PHP_APACHE_PORT_4173:-4273}:4173"
@@ -64,12 +65,17 @@ services:
     image: nginx:1.27-bookworm
     restart: unless-stopped
     volumes:
-      - ./volumes-projects/nginx:/var/www/nginx
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/reverb-proxy.conf:/etc/nginx/reverb-proxy.conf:ro
+      - ${LOCAL_TLS_DIR:?Set LOCAL_TLS_DIR in .env}/backend:/etc/nginx/certs:ro
     ports:
       - "${NGINX_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_NGINX_PORT:-443}:443"
+      - "${LARAVEL_REVERB_NGINX_PORT:-8081}:8081"
+      - "${LARAVEL_REVERB_BACKEND_PORT:-8082}:8082"
     depends_on:
-      - php-nginx
+      php-nginx:
+        condition: service_started
     networks:
       - shared-services
 
@@ -81,8 +87,7 @@ services:
       context: .
       dockerfile: docker/apache/Dockerfile
     restart: unless-stopped
-    volumes:
-      - ./volumes-projects/apache:/var/www/apache
+    volumes: []
     ports:
       - "${APACHE_PORT:-8080}:80"
     depends_on:

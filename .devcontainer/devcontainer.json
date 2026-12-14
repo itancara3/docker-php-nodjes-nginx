@@ -1,7 +1,8 @@
 {
   "name": "PHP (7.4/8.2/8.4) + Nginx Dev Container",
   "dockerComposeFile": [
-    "../docker-compose.yml"
+    "../docker-compose.yml",
+    "../docker-compose.override.yml"
   ],
   "service": "php-nginx",
   "runServices": [
@@ -26,16 +27,16 @@
         "bmewburn.vscode-intelephense-client",
         "open-southeners.laravel-pint",
         "amiralizadeh9480.laravel-extra-intellisense",
-        "usernamehw.errorlens",
+        // "usernamehw.errorlens",
         "mikestead.dotenv",
         "xdebug.php-debug",
         "eamodio.gitlens",
-        "codeium.codeium",
+        // "codeium.codeium",
         "vue.volar",
         "dbaeumer.vscode-eslint",
         "openai.chatgpt",
         "Anthropic.claude-code",
-        "humao.rest-client"
+        // "humao.rest-client"
       ],
       "settings": {
         "git.path": "/usr/bin/git",

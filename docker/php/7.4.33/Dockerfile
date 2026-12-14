@@ -1,6 +1,6 @@
-ARG PHP_IMAGE=php:7.4-fpm-bullseye
+ARG PHP_VERSION=7.4.33
 
-FROM ${PHP_IMAGE} AS build_ext
+FROM php:${PHP_VERSION}-fpm-bullseye AS build_ext
 
 ARG INSTALL_XDEBUG=true
 
@@ -27,7 +27,7 @@ RUN set -eux; \
 
 FROM node:20.12.2-bullseye-slim AS node_runtime
 
-FROM ${PHP_IMAGE} AS runtime
+FROM php:${PHP_VERSION}-fpm-bullseye AS runtime
 
 ARG INSTALL_XDEBUG=true
 ARG INSTALL_BROWSER_TOOLS=false
@@ -46,7 +46,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1 \
 RUN set -eux; \
   apt-get update; \
   apt-get install -y --no-install-recommends \
-  git curl ca-certificates unzip zip p7zip-full wget \
+  git curl ca-certificates unzip zip p7zip-full wget bubblewrap \
   zsh openssh-client nano vim-tiny \
   libzip4 zlib1g libpq5 libgmp10 \
   libfreetype6 libjpeg62-turbo libpng16-16 libicu67 libonig5; \
@@ -78,8 +78,8 @@ RUN set -eux; \
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 COPY docker/php/common/shell/.zshrc /root/.zshrc
-COPY docker/php/7.4/php.ini /usr/local/etc/php/php.ini
-COPY docker/php/7.4/xdebug.ini /tmp/xdebug.ini
+COPY docker/php/7.4.33/php.ini /usr/local/etc/php/php.ini
+COPY docker/php/7.4.33/xdebug.ini /tmp/xdebug.ini
 
 RUN set -eux; \
   if [ "$INSTALL_XDEBUG" = "true" ]; then \

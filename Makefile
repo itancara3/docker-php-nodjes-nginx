@@ -1,6 +1,7 @@
 .PHONY: network-up devcontainer-init infra-up infra-down infra-ps infra-logs nginx-up apache-up app-up app-down down ps config
 
 NETWORK_NAME ?= php-projects-shared-services
+NGINX_SERVICES = php-nginx nginx
 
 network-up:
 	docker network inspect $(NETWORK_NAME) >/dev/null 2>&1 || docker network create --driver bridge $(NETWORK_NAME)
@@ -21,13 +22,13 @@ infra-logs:
 	docker compose -f docker-compose.infra.yml logs -f
 
 nginx-up: infra-up
-	docker compose up -d --build php-nginx nginx
+	docker compose up -d --build $(NGINX_SERVICES)
 
 apache-up: infra-up
 	docker compose up -d --build php-apache apache
 
 app-up: infra-up
-	docker compose up -d --build php-nginx nginx php-apache apache
+	docker compose up -d --build $(NGINX_SERVICES) php-apache apache
 
 app-down:
 	docker compose down
